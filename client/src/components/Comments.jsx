@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { socket } from '../socket';
+<<<<<<< HEAD
 import { useAuth } from '../context/AuthContext';
+=======
+import { useAuth } from '../AuthContext';
+>>>>>>> d9687cf6689ee9da08d9abdfecc197d00860ab8d
 import { getComments, postComment, deleteComment } from '../api';
 
 export default function Comments({ malId, t }) {

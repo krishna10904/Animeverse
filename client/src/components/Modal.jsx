@@ -1,7 +1,11 @@
 import { useEffect, useState } from 'react';
 import { pickTitle } from '../i18n';
 import { socket } from '../socket';
+<<<<<<< HEAD
 import { useAuth } from '../context/AuthContext';
+=======
+import { useAuth } from '../AuthContext';
+>>>>>>> d9687cf6689ee9da08d9abdfecc197d00860ab8d
 import Comments from './Comments';
 
 export default function Modal({ anime, lang, t, onClose }) {
