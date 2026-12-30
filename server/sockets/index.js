@@ -1,90 +1,109 @@
+
 const { Server } = require('socket.io');
-<<<<<<< HEAD
 const { verifyToken } = require('../services/token.service');
 const registerRoomHandlers = require('./rooms.handler');
-
-/*
- client -> server : anime:join(id)  anime:leave(id)  typing(id)
- server -> client : online  viewers  typing  comment:new  comment:deleted
-                    releases:update  trending:update  watchlist:update
-*/
-function initSockets(httpServer, origin) {
-  const io = new Server(httpServer, { cors: { origin } });
-
-  // Guests connect without a token; a valid token attaches the user
-=======
-const { verify } = require('../middleware/auth');
 
 const roomOf = (malId) => `anime:${malId}`;
 
 /*
- Socket events
-  client -> server:  anime:join(malId)  anime:leave(malId)  typing(malId)
-  server -> client:  online(count)  viewers({malId,count})  typing({malId,username})
-                     comment:new  comment:deleted  releases:update  trending:update  watchlist:update
-*/
-function initSockets(httpServer) {
-  const io = new Server(httpServer, { cors: { origin: '*' } });
+  Client -> Server:
+  anime:join, anime:leave, typing
 
-  // Guests can connect; a valid token attaches the user (needed for private rooms)
->>>>>>> d9687cf6689ee9da08d9abdfecc197d00860ab8d
+  Server -> Client:
+  online, viewers, typing, comment:new, comment:deleted,
+  releases:update, trending:update, watchlist:update
+*/
+
+function initSockets(httpServer, origin) {
+  const io = new Server(httpServer, {
+    cors: {
+      origin: origin || '*'
+    }
+  });
+
+  // Guests can connect without authentication.
+  // Authenticated users get their user-specific room.
   io.use((socket, next) => {
     const token = socket.handshake.auth?.token;
+
     if (token) {
       try {
-<<<<<<< HEAD
         socket.user = verifyToken(token);
-=======
-        socket.user = verify(token);
->>>>>>> d9687cf6689ee9da08d9abdfecc197d00860ab8d
-      } catch {}
+      } catch (error) {
+        console.warn('Socket authentication failed:', error.message);
+      }
     }
+
     next();
   });
 
-<<<<<<< HEAD
+  const viewers = (malId) =>
+    io.sockets.adapter.rooms.get(roomOf(malId))?.size || 0;
+
+  const sendViewers = (malId) => {
+    io.to(roomOf(malId)).emit('viewers', {
+      malId,
+      count: viewers(malId)
+    });
+  };
+
   io.on('connection', (socket) => {
-    if (socket.user) socket.join(`user:${socket.user.id}`); // private room for watchlist sync
+    if (socket.user) {
+      socket.join(`user:${socket.user.id}`);
+    }
+
     io.emit('online', io.engine.clientsCount);
+
+    // Register existing comment and room-related handlers.
     registerRoomHandlers(io, socket);
-    socket.on('disconnect', () => io.emit('online', io.engine.clientsCount));
-=======
-  const viewers = (malId) => io.sockets.adapter.rooms.get(roomOf(malId))?.size || 0;
-  const sendViewers = (malId) => io.to(roomOf(malId)).emit('viewers', { malId, count: viewers(malId) });
 
-  io.on('connection', (socket) => {
-    if (socket.user) socket.join(`user:${socket.user.id}`);
-    io.emit('online', io.engine.clientsCount);
-
+    // Join anime room.
     socket.on('anime:join', (malId) => {
       malId = Number(malId);
-      if (!malId) return;
+
+      if (!Number.isInteger(malId) || malId <= 0) return;
+
       socket.join(roomOf(malId));
       sendViewers(malId);
     });
 
+    // Leave anime room.
     socket.on('anime:leave', (malId) => {
       malId = Number(malId);
-      if (!malId) return;
+
+      if (!Number.isInteger(malId) || malId <= 0) return;
+
       socket.leave(roomOf(malId));
       sendViewers(malId);
     });
 
+    // Typing indicator.
     socket.on('typing', (malId) => {
       malId = Number(malId);
-      if (!malId) return;
-      socket.to(roomOf(malId)).emit('typing', { malId, username: socket.user?.username || 'Someone' });
+
+      if (!Number.isInteger(malId) || malId <= 0) return;
+
+      socket.to(roomOf(malId)).emit('typing', {
+        malId,
+        username: socket.user?.username || 'Someone'
+      });
     });
 
+    // Save anime rooms before disconnect.
     socket.on('disconnecting', () => {
-      socket.data.rooms = [...socket.rooms].filter((r) => r.startsWith('anime:'));
+      socket.data.animeRooms = [...socket.rooms].filter((room) =>
+        room.startsWith('anime:')
+      );
     });
 
     socket.on('disconnect', () => {
       io.emit('online', io.engine.clientsCount);
-      (socket.data.rooms || []).forEach((r) => sendViewers(Number(r.split(':')[1])));
+
+      (socket.data.animeRooms || []).forEach((room) => {
+        const malId = Number(room.split(':')[1]);
+        sendViewers(malId);
+      });
     });
->>>>>>> d9687cf6689ee9da08d9abdfecc197d00860ab8d
   });
 
   return io;

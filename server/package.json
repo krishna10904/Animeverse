@@ -1,18 +1,11 @@
+
 {
   "name": "animeverse-server",
-<<<<<<< HEAD
   "version": "3.0.0",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js"
-=======
-  "version": "2.0.0",
-  "main": "index.js",
-  "scripts": {
-    "start": "node index.js",
-    "dev": "node --watch index.js"
->>>>>>> d9687cf6689ee9da08d9abdfecc197d00860ab8d
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
